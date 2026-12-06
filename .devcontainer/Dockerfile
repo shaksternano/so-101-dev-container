@@ -1,0 +1,79 @@
+# Dev container for the Seeed Studio SO-101 arm with LeRobot.
+# Follows the Ubuntu x86 setup at https://wiki.seeedstudio.com/lerobot_so100m_new
+# (Ubuntu 22.04, Miniforge, Python 3.12, Seeed-Projects/lerobot, ffmpeg with libsvtav1).
+
+FROM ubuntu:22.04
+
+ARG USERNAME=user
+ARG USER_UID=1000
+ARG USER_GID=1000
+ARG PYTHON_VERSION=3.12
+ARG FFMPEG_VERSION=7.1.1
+ARG LEROBOT_REPO=https://github.com/Seeed-Projects/lerobot.git
+# Branch, tag or commit to check out. Leave empty for the default branch.
+ARG LEROBOT_REF=
+ARG LEROBOT_EXTRAS=feetech,core_scripts,training
+
+ENV DEBIAN_FRONTEND=noninteractive \
+    LANG=C.UTF-8 \
+    LC_ALL=C.UTF-8 \
+    CONDA_DIR=/opt/conda
+
+# build-essential is needed to build evdev (the wiki's tip for minimal Ubuntu 22.04).
+# libgl1/libglib2.0-0 are runtime libraries for OpenCV; usbutils and v4l-utils help
+# inspect arms and cameras passed through from the host.
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        build-essential \
+        ca-certificates \
+        curl \
+        git \
+        libegl1 \
+        libgl1 \
+        libglib2.0-0 \
+        sudo \
+        usbutils \
+        v4l-utils \
+        wget \
+    && rm -rf /var/lib/apt/lists/*
+
+# Non-root user in the dialout and video groups so /dev/ttyACM* and /dev/video*
+# are usable without chmod when the devices are passed through.
+RUN groupadd --gid ${USER_GID} ${USERNAME} \
+    && useradd --uid ${USER_UID} --gid ${USER_GID} -m -s /bin/bash ${USERNAME} \
+    && usermod -aG dialout,video,plugdev ${USERNAME} \
+    && echo "${USERNAME} ALL=(root) NOPASSWD:ALL" > /etc/sudoers.d/${USERNAME} \
+    && chmod 0440 /etc/sudoers.d/${USERNAME}
+
+# Miniforge (x86_64 or aarch64, picked from the build platform).
+RUN wget -q "https://github.com/conda-forge/miniforge/releases/latest/download/Miniforge3-Linux-$(uname -m).sh" -O /tmp/miniforge.sh \
+    && bash /tmp/miniforge.sh -b -p ${CONDA_DIR} \
+    && rm /tmp/miniforge.sh \
+    && chown -R ${USER_UID}:${USER_GID} ${CONDA_DIR}
+
+USER ${USERNAME}
+WORKDIR /home/${USERNAME}
+
+# The wiki suggests pinning ffmpeg 7.1.1 when the default build lacks libsvtav1.
+RUN ${CONDA_DIR}/bin/conda create -y -n lerobot python=${PYTHON_VERSION} \
+    && ${CONDA_DIR}/bin/conda install -y -n lerobot -c conda-forge ffmpeg=${FFMPEG_VERSION} \
+    && ${CONDA_DIR}/bin/conda clean -afy \
+    && ${CONDA_DIR}/envs/lerobot/bin/ffmpeg -hide_banner -encoders | grep -q libsvtav1
+
+ENV PATH=${CONDA_DIR}/envs/lerobot/bin:${CONDA_DIR}/bin:${PATH} \
+    CONDA_DEFAULT_ENV=lerobot
+
+RUN git clone ${LEROBOT_REPO} /home/${USERNAME}/lerobot \
+    && if [ -n "${LEROBOT_REF}" ]; then git -C /home/${USERNAME}/lerobot checkout ${LEROBOT_REF}; fi
+
+# The PyPI torch wheels for Linux x86_64 bundle CUDA 12, so the GPU works when the
+# container is started with --gpus all. For RTX 50-series cards, the wiki installs
+# torch from the cu128 index instead.
+RUN cd /home/${USERNAME}/lerobot \
+    && python -m pip install --no-cache-dir -e ".[${LEROBOT_EXTRAS}]"
+
+# Activate the env in interactive shells.
+RUN ${CONDA_DIR}/bin/conda init bash \
+    && echo "conda activate lerobot" >> /home/${USERNAME}/.bashrc
+
+WORKDIR /home/${USERNAME}/lerobot
+CMD ["bash"]

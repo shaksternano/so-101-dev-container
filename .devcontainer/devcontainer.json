@@ -1,0 +1,34 @@
+{
+    "name": "SO-101 LeRobot",
+    "build": {
+        "dockerfile": "Dockerfile",
+        "args": {
+            "LEROBOT_REF": ""
+        }
+    },
+    "remoteUser": "user",
+    "runArgs": [
+        // Gives the container access to the arms' serial ports and USB cameras.
+        // Replace with explicit --device=/dev/ttyACM0 etc. if you prefer.
+        "--privileged",
+        "--volume=/dev:/dev",
+        "--gpus=all",
+        // The default 64 MB /dev/shm crashes lerobot-train's DataLoader workers.
+        "--shm-size=8g"
+    ],
+    "mounts": [
+        // Keep calibration files and Hugging Face downloads across rebuilds.
+        "source=so101-hf-cache,target=/home/user/.cache/huggingface,type=volume"
+    ],
+    "postCreateCommand": "sudo chown -R user:user /home/user/.cache/huggingface",
+    "customizations": {
+        "vscode": {
+            "extensions": [
+                "ms-python.python"
+            ],
+            "settings": {
+                "python.defaultInterpreterPath": "/opt/conda/envs/lerobot/bin/python"
+            }
+        }
+    }
+}
