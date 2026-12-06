@@ -13,6 +13,7 @@ ARG LEROBOT_REPO=https://github.com/Seeed-Projects/lerobot.git
 # Branch, tag or commit to check out. Leave empty for the default branch.
 ARG LEROBOT_REF=
 ARG LEROBOT_EXTRAS=feetech,core_scripts,training
+ARG WORKSPACE_REPO=https://github.com/shaksternano/debian-workspace.git
 
 ENV DEBIAN_FRONTEND=noninteractive \
     LANG=C.UTF-8 \
@@ -65,15 +66,38 @@ ENV PATH=${CONDA_DIR}/envs/lerobot/bin:${CONDA_DIR}/bin:${PATH} \
 RUN git clone ${LEROBOT_REPO} /home/${USERNAME}/lerobot \
     && if [ -n "${LEROBOT_REF}" ]; then git -C /home/${USERNAME}/lerobot checkout ${LEROBOT_REF}; fi
 
-# The PyPI torch wheels for Linux x86_64 bundle CUDA 12, so the GPU works when the
-# container is started with --gpus all. For RTX 50-series cards, the wiki installs
-# torch from the cu128 index instead.
+# The PyPI torch wheels for Linux x86_64 bundle the CUDA runtime, so the GPU works
+# when the container is started with --gpus all and the host driver is new enough.
 RUN cd /home/${USERNAME}/lerobot \
     && python -m pip install --no-cache-dir -e ".[${LEROBOT_EXTRAS}]"
 
-# Activate the env in interactive shells.
-RUN ${CONDA_DIR}/bin/conda init bash \
-    && echo "conda activate lerobot" >> /home/${USERNAME}/.bashrc
+# Shell setup from debian-workspace (zsh, Oh My Zsh, tmux, screen and its dotfiles).
+# These steps mirror its setup.sh. They come after the LeRobot install so changing
+# them does not reinstall the Python packages.
+USER root
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        screen \
+        tmux \
+        zip \
+        zsh \
+        zsh-autosuggestions \
+        zsh-syntax-highlighting \
+    && rm -rf /var/lib/apt/lists/* \
+    && usermod -s /usr/bin/zsh ${USERNAME}
+USER ${USERNAME}
+
+RUN git clone ${WORKSPACE_REPO} /home/${USERNAME}/.workspace-setup \
+    && CHSH=no RUNZSH=no sh -c "$(curl -fsSL https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh)" "" --unattended \
+    && cp /home/${USERNAME}/.workspace-setup/templates/.zshrc /home/${USERNAME}/ \
+    && mkdir -p /home/${USERNAME}/.oh-my-zsh/custom/themes \
+    && cp /home/${USERNAME}/.workspace-setup/templates/debian.zsh-theme /home/${USERNAME}/.oh-my-zsh/custom/themes/ \
+    && cp /home/${USERNAME}/.workspace-setup/templates/.tmux.conf /home/${USERNAME}/
+
+# Activate the env in interactive shells. Runs after .zshrc is copied so the
+# conda hook is not overwritten.
+RUN ${CONDA_DIR}/bin/conda init bash zsh \
+    && echo "conda activate lerobot" >> /home/${USERNAME}/.bashrc \
+    && echo "conda activate lerobot" >> /home/${USERNAME}/.zshrc
 
 WORKDIR /home/${USERNAME}/lerobot
-CMD ["bash"]
+CMD ["zsh"]

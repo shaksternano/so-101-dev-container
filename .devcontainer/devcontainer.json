@@ -27,6 +27,7 @@
                 "ms-python.python"
             ],
             "settings": {
+                "terminal.integrated.defaultProfile.linux": "zsh",
                 "python.defaultInterpreterPath": "/opt/conda/envs/lerobot/bin/python"
             }
         }
