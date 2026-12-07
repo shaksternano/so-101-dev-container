@@ -1,0 +1,15 @@
+#!/bin/bash
+
+# Builds and starts the dev container if needed, then opens a zsh shell in it.
+# Needs the Dev Container CLI: npm install -g @devcontainers/cli
+set -euo pipefail
+
+cd "$(dirname "$0")"
+
+if ! command -v devcontainer >/dev/null 2>&1; then
+    echo "devcontainer CLI not found. Install it with: npm install -g @devcontainers/cli" >&2
+    exit 1
+fi
+
+devcontainer up --workspace-folder .
+exec devcontainer exec --workspace-folder . zsh
