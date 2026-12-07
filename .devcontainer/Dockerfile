@@ -22,15 +22,18 @@ ENV DEBIAN_FRONTEND=noninteractive \
 
 # build-essential is needed to build evdev (the wiki's tip for minimal Ubuntu 22.04).
 # libgl1/libglib2.0-0 are runtime libraries for OpenCV; usbutils and v4l-utils help
-# inspect arms and cameras passed through from the host.
+# inspect arms and cameras passed through from the host. software-properties-common
+# provides add-apt-repository, and gpg-agent lets it import a PPA's signing key.
 RUN apt-get update && apt-get install -y --no-install-recommends \
         build-essential \
         ca-certificates \
         curl \
         git \
+        gpg-agent \
         libegl1 \
         libgl1 \
         libglib2.0-0 \
+        software-properties-common \
         sudo \
         usbutils \
         v4l-utils \
@@ -75,7 +78,11 @@ RUN cd /home/${USERNAME}/lerobot \
 # These steps mirror its setup.sh. They come after the LeRobot install so changing
 # them does not reinstall the Python packages.
 USER root
-RUN apt-get update && apt-get install -y --no-install-recommends \
+# Ubuntu 22.04 has no fastfetch package, so it comes from the fastfetch PPA.
+RUN add-apt-repository -y ppa:zhangsongcui3371/fastfetch \
+    && apt-get update && apt-get install -y --no-install-recommends \
+        btop \
+        fastfetch \
         screen \
         tmux \
         zip \
