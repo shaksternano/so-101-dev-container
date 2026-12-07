@@ -22,7 +22,7 @@
         // Store arm calibration on the host in .devcontainer/calibration (gitignored),
         // so it can be seen and backed up. It overlays the volume's calibration folder.
         "source=${localWorkspaceFolder}/.devcontainer/calibration,target=/home/user/.cache/huggingface/lerobot/calibration,type=bind",
-        // Store bash and zsh history on the host in .devcontainer/history (gitignored).
+        // Store shell history on the host in .devcontainer/history (gitignored).
         "source=${localWorkspaceFolder}/.devcontainer/history,target=/home/user/.shell_history,type=bind"
     ],
     "postCreateCommand": "sudo chown -R user:user /home/user/.cache/huggingface",
