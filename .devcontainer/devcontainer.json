@@ -17,8 +17,11 @@
         "--shm-size=8g"
     ],
     "mounts": [
-        // Keep calibration files and Hugging Face downloads across rebuilds.
+        // Keep Hugging Face downloads across rebuilds.
         "source=so101-hf-cache,target=/home/user/.cache/huggingface,type=volume",
+        // Store arm calibration on the host in .devcontainer/calibration (gitignored),
+        // so it can be seen and backed up. It overlays the volume's calibration folder.
+        "source=${localWorkspaceFolder}/.devcontainer/calibration,target=/home/user/.cache/huggingface/lerobot/calibration,type=bind",
         // Store bash and zsh history on the host in .devcontainer/history (gitignored).
         "source=${localWorkspaceFolder}/.devcontainer/history,target=/home/user/.shell_history,type=bind"
     ],
