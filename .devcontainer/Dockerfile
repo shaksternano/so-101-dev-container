@@ -38,6 +38,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         usbutils \
         v4l-utils \
         wget \
+        zip \
     && rm -rf /var/lib/apt/lists/*
 
 # Non-root user in the dialout and video groups so /dev/ttyACM* and /dev/video*
@@ -85,7 +86,6 @@ RUN add-apt-repository -y ppa:zhangsongcui3371/fastfetch \
         fastfetch \
         screen \
         tmux \
-        zip \
         zsh \
         zsh-autosuggestions \
         zsh-syntax-highlighting \
