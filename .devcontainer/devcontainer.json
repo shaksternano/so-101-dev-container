@@ -18,7 +18,9 @@
     ],
     "mounts": [
         // Keep calibration files and Hugging Face downloads across rebuilds.
-        "source=so101-hf-cache,target=/home/user/.cache/huggingface,type=volume"
+        "source=so101-hf-cache,target=/home/user/.cache/huggingface,type=volume",
+        // Store bash and zsh history on the host in .devcontainer/history (gitignored).
+        "source=${localWorkspaceFolder}/.devcontainer/history,target=/home/user/.shell_history,type=bind"
     ],
     "postCreateCommand": "sudo chown -R user:user /home/user/.cache/huggingface",
     "customizations": {

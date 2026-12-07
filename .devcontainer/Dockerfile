@@ -99,5 +99,14 @@ RUN ${CONDA_DIR}/bin/conda init bash zsh \
     && echo "conda activate lerobot" >> /home/${USERNAME}/.bashrc \
     && echo "conda activate lerobot" >> /home/${USERNAME}/.zshrc
 
+# Keep bash and zsh history in a directory that devcontainer.json bind-mounts from
+# the host, so it survives rebuilds. The directory is mounted, not the files, because
+# both shells can replace the file when they rewrite history, which breaks a
+# single-file mount. Both shells load history after their rc file finishes, so
+# setting HISTFILE at the end works.
+RUN mkdir -p /home/${USERNAME}/.shell_history \
+    && echo 'HISTFILE="$HOME/.shell_history/.bash_history"' >> /home/${USERNAME}/.bashrc \
+    && echo 'HISTFILE="$HOME/.shell_history/.zsh_history"' >> /home/${USERNAME}/.zshrc
+
 WORKDIR /home/${USERNAME}/lerobot
 CMD ["zsh"]
