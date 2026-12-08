@@ -2,6 +2,32 @@
 # Follows the Ubuntu x86 setup at https://wiki.seeedstudio.com/lerobot_so100m_new
 # (Ubuntu 22.04, Miniforge, Python 3.12, Seeed-Projects/lerobot, ffmpeg with libsvtav1).
 
+# btop is built from a fork whose branch turns on GPU monitoring for aarch64.
+# The branch needs GCC 13, which Ubuntu 22.04 only has through the toolchain PPA.
+# libstdc++ and libgcc are linked statically, so the final image does not need
+# GCC 13's runtime libraries.
+FROM ubuntu:22.04 AS btop-build
+
+ARG BTOP_REPO=https://github.com/shaksternano/btop.git
+ARG BTOP_REF=fix/arm-gpu
+
+ENV DEBIAN_FRONTEND=noninteractive
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        ca-certificates \
+        git \
+        gpg-agent \
+        lowdown \
+        make \
+        software-properties-common \
+    && add-apt-repository -y ppa:ubuntu-toolchain-r/test \
+    && apt-get update && apt-get install -y --no-install-recommends gcc-13 g++-13 \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN git clone --depth 1 --branch ${BTOP_REF} ${BTOP_REPO} /tmp/btop \
+    && make -C /tmp/btop -j"$(nproc)" CC=gcc-13 CXX=g++-13 ADDFLAGS="-static-libstdc++ -static-libgcc" \
+    && make -C /tmp/btop install PREFIX=/usr/local DESTDIR=/out
+
 FROM ubuntu:22.04
 
 ARG USERNAME=user
@@ -86,7 +112,6 @@ USER root
 RUN add-apt-repository -y ppa:zhangsongcui3371/fastfetch \
     && add-apt-repository -y ppa:quentiumyt/nvtop \
     && apt-get update && apt-get install -y --no-install-recommends \
-        btop \
         fastfetch \
         nvtop \
         screen \
@@ -96,6 +121,7 @@ RUN add-apt-repository -y ppa:zhangsongcui3371/fastfetch \
         zsh-syntax-highlighting \
     && rm -rf /var/lib/apt/lists/* \
     && usermod -s /usr/bin/zsh ${USERNAME}
+COPY --from=btop-build /out/usr/local/ /usr/local/
 USER ${USERNAME}
 
 # Oh My Zsh update checks are disabled because the image is rebuilt to update it.
