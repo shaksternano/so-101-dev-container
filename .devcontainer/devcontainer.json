@@ -1,11 +1,7 @@
 {
     "name": "SO-101 LeRobot",
-    "build": {
-        "dockerfile": "Dockerfile",
-        "args": {
-            "LEROBOT_REF": ""
-        }
-    },
+    // Built from .devcontainer/Dockerfile and published by .github/workflows/publish.yml.
+    "image": "ghcr.io/shaksternano/so-101-dev-container:latest",
     "remoteUser": "user",
     "runArgs": [
         // Gives the container access to the arms' serial ports and USB cameras.
