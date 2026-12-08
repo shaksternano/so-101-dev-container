@@ -24,12 +24,14 @@ ENV DEBIAN_FRONTEND=noninteractive \
 # libgl1/libglib2.0-0 are runtime libraries for OpenCV; usbutils and v4l-utils help
 # inspect arms and cameras passed through from the host. software-properties-common
 # provides add-apt-repository, and gpg-agent lets it import a PPA's signing key.
+# inotify-tools lets serial-permissions.sh react as soon as an arm is attached.
 RUN apt-get update && apt-get install -y --no-install-recommends \
         build-essential \
         ca-certificates \
         curl \
         git \
         gpg-agent \
+        inotify-tools \
         libegl1 \
         libgl1 \
         libglib2.0-0 \
@@ -42,7 +44,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 
 # Non-root user in the dialout and video groups so /dev/ttyACM* and /dev/video*
-# are usable without chmod when the devices are passed through.
+# are usable when the devices belong to those groups (see serial-permissions.sh).
 RUN groupadd --gid ${USER_GID} ${USERNAME} \
     && useradd --uid ${USER_UID} --gid ${USER_GID} -m -s /bin/bash ${USERNAME} \
     && usermod -aG dialout,video,plugdev ${USERNAME} \
@@ -114,6 +116,10 @@ RUN ${CONDA_DIR}/bin/conda init bash zsh \
 RUN mkdir -p /home/${USERNAME}/.shell_history \
     && echo 'HISTFILE="$HOME/.shell_history/.bash_history"' >> /home/${USERNAME}/.bashrc \
     && echo 'HISTFILE="$HOME/.shell_history/.zsh_history"' >> /home/${USERNAME}/.zshrc
+
+# Watches /dev and gives the dialout group access to the arms' serial devices.
+# devcontainer.json starts it from postStartCommand.
+COPY --chmod=755 serial-permissions.sh /usr/local/bin/serial-permissions.sh
 
 WORKDIR /home/${USERNAME}/lerobot
 CMD ["zsh"]

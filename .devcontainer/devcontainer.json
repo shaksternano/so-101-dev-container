@@ -22,6 +22,9 @@
         "source=${localWorkspaceFolder}/.devcontainer/history,target=/home/user/.shell_history,type=bind"
     ],
     "postCreateCommand": "sudo chown -R user:user /home/user/.cache/huggingface",
+    // Fixes the arms' serial device permissions whenever they are attached. setsid -f
+    // detaches the watcher so it keeps running after this command returns.
+    "postStartCommand": "sudo setsid -f /usr/local/bin/serial-permissions.sh > /tmp/serial-permissions.log 2>&1",
     "customizations": {
         "vscode": {
             "extensions": [
