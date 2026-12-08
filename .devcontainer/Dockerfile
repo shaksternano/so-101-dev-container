@@ -82,10 +82,13 @@ RUN cd /home/${USERNAME}/lerobot \
 # them does not reinstall the Python packages.
 USER root
 # Ubuntu 22.04 has no fastfetch package, so it comes from the fastfetch PPA.
+# Ubuntu 22.04's nvtop package is version 1.2.2, the nvtop PPA provides a newer one.
 RUN add-apt-repository -y ppa:zhangsongcui3371/fastfetch \
+    && add-apt-repository -y ppa:quentiumyt/nvtop \
     && apt-get update && apt-get install -y --no-install-recommends \
         btop \
         fastfetch \
+        nvtop \
         screen \
         tmux \
         zsh \
