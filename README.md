@@ -1,6 +1,6 @@
 # SO-101 Development Container
 
-Development container for the [SO-101 robot arm](https://huggingface.co/docs/lerobot/en/so101).
+[Development container](https://containers.dev) for the [SO-101 robot arm](https://huggingface.co/docs/lerobot/en/so101).
 
 ## Setup
 
