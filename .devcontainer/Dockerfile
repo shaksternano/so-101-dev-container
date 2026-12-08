@@ -95,9 +95,13 @@ RUN add-apt-repository -y ppa:zhangsongcui3371/fastfetch \
     && usermod -s /usr/bin/zsh ${USERNAME}
 USER ${USERNAME}
 
+# Oh My Zsh update checks are disabled because the image is rebuilt to update it.
+# The grep fails the build if the template's commented-out setting ever changes.
 RUN git clone ${WORKSPACE_REPO} /home/${USERNAME}/.workspace-setup \
     && CHSH=no RUNZSH=no sh -c "$(curl -fsSL https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh)" "" --unattended \
     && cp /home/${USERNAME}/.workspace-setup/templates/.zshrc /home/${USERNAME}/ \
+    && sed -i "s/^# zstyle ':omz:update' mode disabled/zstyle ':omz:update' mode disabled/" /home/${USERNAME}/.zshrc \
+    && grep -q "^zstyle ':omz:update' mode disabled" /home/${USERNAME}/.zshrc \
     && mkdir -p /home/${USERNAME}/.oh-my-zsh/custom/themes \
     && cp /home/${USERNAME}/.workspace-setup/templates/debian.zsh-theme /home/${USERNAME}/.oh-my-zsh/custom/themes/ \
     && cp /home/${USERNAME}/.workspace-setup/templates/.tmux.conf /home/${USERNAME}/
