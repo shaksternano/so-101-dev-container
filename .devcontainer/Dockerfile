@@ -72,7 +72,7 @@ ENV PATH=${CONDA_DIR}/envs/lerobot/bin:${CONDA_DIR}/bin:${PATH} \
 RUN git clone ${LEROBOT_REPO} /home/${USERNAME}/lerobot \
     && if [ -n "${LEROBOT_REF}" ]; then git -C /home/${USERNAME}/lerobot checkout ${LEROBOT_REF}; fi
 
-# The PyPI torch wheels for Linux x86_64 bundle the CUDA runtime, so the GPU works
+# The PyPI torch wheels for Linux (x86_64 and aarch64) bundle the CUDA runtime, so the GPU works
 # when the container is started with --gpus all and the host driver is new enough.
 RUN cd /home/${USERNAME}/lerobot \
     && python -m pip install --no-cache-dir -e ".[${LEROBOT_EXTRAS}]"
