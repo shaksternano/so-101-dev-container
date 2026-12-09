@@ -1,6 +1,7 @@
-# Dev container for the Seeed Studio SO-101 arm with LeRobot.
+# Dev container for the SO-101 arm with LeRobot.
 # Follows the Ubuntu x86 setup at https://wiki.seeedstudio.com/lerobot_so100m_new
-# (Ubuntu 22.04, Miniforge, Python 3.12, Seeed-Projects/lerobot, ffmpeg with libsvtav1).
+# (Ubuntu 22.04, Miniforge, Python 3.12, ffmpeg with libsvtav1),
+# but installs upstream huggingface/lerobot instead of the Seeed-Projects fork.
 
 # btop is built from a fork whose branch turns on GPU monitoring for aarch64.
 # The branch needs GCC 13, which Ubuntu 22.04 only has through the toolchain PPA.
@@ -35,9 +36,9 @@ ARG USER_UID=1000
 ARG USER_GID=1000
 ARG PYTHON_VERSION=3.12
 ARG FFMPEG_VERSION=7.1.1
-ARG LEROBOT_REPO=https://github.com/Seeed-Projects/lerobot.git
+ARG LEROBOT_REPO=https://github.com/huggingface/lerobot.git
 # Branch, tag or commit to check out. Leave empty for the default branch.
-ARG LEROBOT_REF=
+ARG LEROBOT_REF=v0.7.0
 ARG LEROBOT_EXTRAS=feetech,core_scripts,training
 ARG WORKSPACE_REPO=https://github.com/shaksternano/debian-workspace.git
 
