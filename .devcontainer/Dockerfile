@@ -51,7 +51,9 @@ ENV DEBIAN_FRONTEND=noninteractive \
 # inspect arms and cameras passed through from the host. software-properties-common
 # provides add-apt-repository, and gpg-agent lets it import a PPA's signing key.
 # inotify-tools lets serial-permissions.sh react as soon as an arm is attached.
-RUN apt-get update && apt-get install -y --no-install-recommends \
+# The upgrade pulls in security fixes released after the base image was published.
+RUN apt-get update && apt-get upgrade -y \
+    && apt-get install -y --no-install-recommends \
         build-essential \
         ca-certificates \
         curl \
