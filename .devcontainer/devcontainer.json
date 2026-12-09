@@ -14,11 +14,11 @@
     ],
     "mounts": [
         // Store the Hugging Face cache (downloads, LeRobot calibration and datasets) on
-        // the host in .devcontainer/.cache/huggingface (gitignored), so it survives
-        // rebuilds and can be seen and backed up.
-        "source=${localWorkspaceFolder}/.devcontainer/.cache/huggingface,target=/home/user/.cache/huggingface,type=bind",
-        // Store shell history on the host in .devcontainer/history (gitignored).
-        "source=${localWorkspaceFolder}/.devcontainer/history,target=/home/user/.shell_history,type=bind"
+        // the host in .devcontainer/mounts/home/user/.cache/huggingface (gitignored), so it
+        // survives rebuilds and can be seen and backed up.
+        "source=${localWorkspaceFolder}/.devcontainer/mounts/home/user/.cache/huggingface,target=/home/user/.cache/huggingface,type=bind",
+        // Store shell history on the host in .devcontainer/mounts/home/user/.shell_history (gitignored).
+        "source=${localWorkspaceFolder}/.devcontainer/mounts/home/user/.shell_history,target=/home/user/.shell_history,type=bind"
     ],
     "postCreateCommand": "sudo chown -R user:user /home/user/.cache/huggingface",
     // Fixes the arms' serial device permissions whenever they are attached. setsid -f
