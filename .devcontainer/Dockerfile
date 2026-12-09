@@ -1,13 +1,11 @@
 # Dev container for the SO-101 arm with LeRobot.
 # Follows the Ubuntu x86 setup at https://wiki.seeedstudio.com/lerobot_so100m_new
-# (Ubuntu 22.04, Miniforge, Python 3.12, ffmpeg with libsvtav1),
-# but installs upstream huggingface/lerobot instead of the Seeed-Projects fork.
+# (Miniforge, Python 3.12, ffmpeg with libsvtav1), but runs on Ubuntu 26.04 instead
+# of 22.04 and installs upstream huggingface/lerobot instead of the Seeed-Projects fork.
 
 # btop is built from a fork whose branch turns on GPU monitoring for aarch64.
-# The branch needs GCC 13, which Ubuntu 22.04 only has through the toolchain PPA.
-# libstdc++ and libgcc are linked statically, so the final image does not need
-# GCC 13's runtime libraries.
-FROM ubuntu:22.04 AS btop-build
+# The branch needs GCC 13 or newer; Ubuntu 26.04's default is GCC 15.
+FROM ubuntu:26.04 AS btop-build
 
 ARG BTOP_REPO=https://github.com/shaksternano/btop.git
 ARG BTOP_REF=fix/arm-gpu
@@ -16,20 +14,17 @@ ENV DEBIAN_FRONTEND=noninteractive
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
         ca-certificates \
+        g++ \
         git \
-        gpg-agent \
         lowdown \
         make \
-        software-properties-common \
-    && add-apt-repository -y ppa:ubuntu-toolchain-r/test \
-    && apt-get update && apt-get install -y --no-install-recommends gcc-13 g++-13 \
     && rm -rf /var/lib/apt/lists/*
 
 RUN git clone --depth 1 --branch ${BTOP_REF} ${BTOP_REPO} /tmp/btop \
-    && make -C /tmp/btop -j"$(nproc)" CC=gcc-13 CXX=g++-13 ADDFLAGS="-static-libstdc++ -static-libgcc" \
+    && make -C /tmp/btop -j"$(nproc)" \
     && make -C /tmp/btop install PREFIX=/usr/local DESTDIR=/out
 
-FROM ubuntu:22.04
+FROM ubuntu:26.04
 
 ARG USERNAME=user
 ARG USER_UID=1000
@@ -47,10 +42,9 @@ ENV DEBIAN_FRONTEND=noninteractive \
     LC_ALL=C.UTF-8 \
     CONDA_DIR=/opt/conda
 
-# build-essential is needed to build evdev (the wiki's tip for minimal Ubuntu 22.04).
-# libgl1/libglib2.0-0 are runtime libraries for OpenCV; usbutils and v4l-utils help
-# inspect arms and cameras passed through from the host. software-properties-common
-# provides add-apt-repository, and gpg-agent lets it import a PPA's signing key.
+# build-essential is needed to build evdev (the wiki's tip for minimal Ubuntu).
+# libgl1/libglib2.0-0t64 are runtime libraries for OpenCV; usbutils and v4l-utils help
+# inspect arms and cameras passed through from the host.
 # inotify-tools lets serial-permissions.sh react as soon as an arm is attached.
 # The upgrade pulls in security fixes released after the base image was published.
 RUN apt-get update && apt-get upgrade -y \
@@ -59,12 +53,10 @@ RUN apt-get update && apt-get upgrade -y \
         ca-certificates \
         curl \
         git \
-        gpg-agent \
         inotify-tools \
         libegl1 \
         libgl1 \
-        libglib2.0-0 \
-        software-properties-common \
+        libglib2.0-0t64 \
         sudo \
         usbutils \
         v4l-utils \
@@ -74,7 +66,9 @@ RUN apt-get update && apt-get upgrade -y \
 
 # Non-root user in the dialout and video groups so /dev/ttyACM* and /dev/video*
 # are usable when the devices belong to those groups (see serial-permissions.sh).
-RUN groupadd --gid ${USER_GID} ${USERNAME} \
+# The base image's own ubuntu user is removed because it holds UID and GID 1000.
+RUN userdel -r ubuntu \
+    && groupadd --gid ${USER_GID} ${USERNAME} \
     && useradd --uid ${USER_UID} --gid ${USER_GID} -m -s /bin/bash ${USERNAME} \
     && usermod -aG dialout,video,plugdev ${USERNAME} \
     && echo "${USERNAME} ALL=(root) NOPASSWD:ALL" > /etc/sudoers.d/${USERNAME} \
@@ -110,11 +104,7 @@ RUN cd /home/${USERNAME}/lerobot \
 # These steps mirror its setup.sh. They come after the LeRobot install so changing
 # them does not reinstall the Python packages.
 USER root
-# Ubuntu 22.04 has no fastfetch package, so it comes from the fastfetch PPA.
-# Ubuntu 22.04's nvtop package is version 1.2.2, the nvtop PPA provides a newer one.
-RUN add-apt-repository -y ppa:zhangsongcui3371/fastfetch \
-    && add-apt-repository -y ppa:quentiumyt/nvtop \
-    && apt-get update && apt-get install -y --no-install-recommends \
+RUN apt-get update && apt-get install -y --no-install-recommends \
         fastfetch \
         nvtop \
         screen \
