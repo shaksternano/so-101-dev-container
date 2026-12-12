@@ -47,6 +47,35 @@ usbipd attach --wsl --busid 1-8
 
 A bus ID belongs to a physical USB port, not to the arm. If you plug an arm into a different port, it gets a new bus ID that you need to bind again, so keep each arm in the same port.
 
+## Connecting cameras on Windows
+
+USB cameras are passed through to WSL the same way as the arms.
+
+1. Plug in the camera and run `usbipd list`. Find the camera by its name, or by the bus ID that appeared since the last time you ran it:
+```
+BUSID  VID:PID    DEVICE                                  STATE
+1-14   2993:0858  icspring camera                         Not shared
+```
+2. Share it from an administrator PowerShell, then attach it to WSL:
+```powershell
+usbipd bind --busid 1-14
+usbipd attach --wsl --busid 1-14
+```
+
+The WSL kernel needs the USB video class driver for the camera to work. Check that it is built in with:
+```sh
+wsl -e sh -c "zcat /proc/config.gz | grep CONFIG_USB_VIDEO_CLASS="
+```
+If it prints `CONFIG_USB_VIDEO_CLASS=m`, the driver is a module. Load it with `wsl -u root modprobe uvcvideo`. If it prints nothing, you need to build a [custom WSL kernel](https://learn.microsoft.com/en-us/windows/wsl/wsl-config#configure-global-options-with-wslconfig) with `CONFIG_USB_VIDEO_CLASS=y`.
+
 ## Finding the arms in the container
 
 The arms appear in the container as `/dev/ttyACM0` and `/dev/ttyACM1`, numbered in the order they were attached. Run `lerobot-find-port` in the container to check which port belongs to which arm.
+
+## Finding the cameras in the container
+
+Cameras appear in the container as `/dev/video*` devices. List them with:
+```sh
+v4l2-ctl --list-devices
+```
+Run `lerobot-find-cameras opencv` to see the index of each camera and save a test image from it.
