@@ -73,17 +73,23 @@ If it prints `CONFIG_USB_VIDEO_CLASS=m`, the driver is a module. Load it with `w
 Webcam frames often arrive corrupted through usbipd, with shifted or missing blocks, because the camera's video can't keep up with the delay usbipd adds. If that happens, leave the camera on Windows and stream it to the container instead.
 
 1. If the camera is attached to WSL, detach it with `usbipd detach --busid <busid>`.
-2. Install ffmpeg with `winget install ffmpeg`, then start the stream and keep its window open:
+2. Install [uv](https://docs.astral.sh/uv) and ffmpeg, which the script uses to find cameras by name:
 ```powershell
-./stream_camera
+winget install astral-sh.uv ffmpeg
 ```
-   By default it streams `icspring camera` at 640x480 and 30 fps on port 8090. To change these, pass them in order: `.\stream_camera.bat "camera name" 1280x720 30 8090`. List the camera names with `ffmpeg -hide_banner -list_devices true -f dshow -i dummy`.
-3. In the container, use the URL as the camera's `index_or_path`, and leave out `width`, `height` and `fps`, because LeRobot can't set them on a stream:
+3. Start the stream and keep its window open:
+```powershell
+uv run stream_camera.py
+```
+   By default it streams `icspring camera` at 640x480 and 30 fps on port 5555. List the camera names with `uv run stream_camera.py --list`, and see the other options with `--help`.
+
+   In dim light the camera's auto exposure can lower its frame rate, to about 17 fps for the icspring camera. To keep 30 fps, set a fixed exposure with `--exposure -6`, or lower for a darker but sharper image.
+4. In the container, use a `zmq` camera with the same size and frame rate:
 ```sh
---robot.cameras="{ front: {type: opencv, index_or_path: 'http://host.docker.internal:8090/cam.mjpg'}}"
+--robot.cameras="{ front: {type: zmq, server_address: host.docker.internal, port: 5555, width: 640, height: 480, fps: 30}}"
 ```
 
-Only one program can read the stream at a time. `lerobot-find-cameras` doesn't list it, because it only looks at `/dev/video*`.
+Only one program can use the camera on Windows at a time, so close the Camera app and anything else using it first. `lerobot-find-cameras` doesn't list streamed cameras, because it only looks at `/dev/video*`.
 
 ## Finding the arms in the container
 

@@ -34,7 +34,8 @@ ARG FFMPEG_VERSION=7.1.1
 ARG LEROBOT_REPO=https://github.com/huggingface/lerobot.git
 # Branch, tag or commit to check out. Leave empty for the default branch.
 ARG LEROBOT_REF=v0.7.0
-ARG LEROBOT_EXTRAS=feetech,core_scripts,training
+# pyzmq-dep is for the zmq camera, which reads cameras streamed from Windows by stream_camera.py.
+ARG LEROBOT_EXTRAS=feetech,core_scripts,training,pyzmq-dep
 ARG WORKSPACE_REPO=https://github.com/shaksternano/debian-workspace.git
 
 ENV DEBIAN_FRONTEND=noninteractive \
