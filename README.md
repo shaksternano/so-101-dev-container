@@ -68,6 +68,23 @@ wsl -e sh -c "zcat /proc/config.gz | grep CONFIG_USB_VIDEO_CLASS="
 ```
 If it prints `CONFIG_USB_VIDEO_CLASS=m`, the driver is a module. Load it with `wsl -u root modprobe uvcvideo`. If it prints nothing, you need to build a [custom WSL kernel](https://learn.microsoft.com/en-us/windows/wsl/wsl-config#configure-global-options-with-wslconfig) with `CONFIG_USB_VIDEO_CLASS=y`.
 
+### Streaming a camera from Windows
+
+Webcam frames often arrive corrupted through usbipd, with shifted or missing blocks, because the camera's video can't keep up with the delay usbipd adds. If that happens, leave the camera on Windows and stream it to the container instead.
+
+1. If the camera is attached to WSL, detach it with `usbipd detach --busid <busid>`.
+2. Install ffmpeg with `winget install ffmpeg`, then start the stream and keep its window open:
+```powershell
+./stream_camera
+```
+   By default it streams `icspring camera` at 640x480 and 30 fps on port 8090. To change these, pass them in order: `.\stream_camera.bat "camera name" 1280x720 30 8090`. List the camera names with `ffmpeg -hide_banner -list_devices true -f dshow -i dummy`.
+3. In the container, use the URL as the camera's `index_or_path`, and leave out `width`, `height` and `fps`, because LeRobot can't set them on a stream:
+```sh
+--robot.cameras="{ front: {type: opencv, index_or_path: 'http://host.docker.internal:8090/cam.mjpg'}}"
+```
+
+Only one program can read the stream at a time. `lerobot-find-cameras` doesn't list it, because it only looks at `/dev/video*`.
+
 ## Finding the arms in the container
 
 The arms appear in the container as `/dev/ttyACM0` and `/dev/ttyACM1`, numbered in the order they were attached. Run `lerobot-find-port` in the container to check which port belongs to which arm.
